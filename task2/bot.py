@@ -6,6 +6,9 @@
     export SHEET_WEBHOOK="https://script.google.com/macros/s/.../exec"
     python3 bot.py
 
+Проверка записи без Telegram:
+    python3 bot.py --selftest
+
 Без SHEET_WEBHOOK бот работает в локальном режиме и складывает адреса в emails.csv.
 Зависимостей нет — только стандартная библиотека.
 """
@@ -17,19 +20,21 @@ import re
 import sys
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 SHEET_WEBHOOK = os.environ.get("SHEET_WEBHOOK", "").strip()
 API = "https://api.telegram.org/bot{token}/{method}"
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
+
+# адрес ищем в любом месте сообщения: «мой адрес test@example.com» тоже подойдёт
+EMAIL_FIND = re.compile(r"[^@\s<>()\[\],;:]+@[^@\s<>()\[\],;:]+\.[A-Za-z]{2,}")
 CSV_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "emails.csv")
 
 HELP_TEXT = (
     "Пришлите email — я добавлю его в базу.\n"
-    "Например: test@example.com"
+    "Можно просто адрес, можно текстом: «мой адрес test@example.com».\n"
+    "Найду все адреса в сообщении и запишу каждый."
 )
 
 
@@ -98,6 +103,15 @@ def to_csv(row):
     return {"ok": True, "target": "csv"}
 
 
+def find_emails(text):
+    found = []
+    for candidate in EMAIL_FIND.findall(text or ""):
+        email = candidate.strip(".,;:").lower()
+        if email not in found:
+            found.append(email)
+    return found
+
+
 def handle(message):
     chat_id = (message.get("chat") or {}).get("id")
     text = (message.get("text") or "").strip()
@@ -115,21 +129,29 @@ def handle(message):
         send(chat_id, HELP_TEXT)
         return
 
-    email = text.split()[0].strip("<>()[]{},;").lower()
-    if not EMAIL_RE.match(email):
+    emails = find_emails(text)
+    if not emails:
         send(chat_id, "Это не похоже на email. Пример: test@example.com", message.get("message_id"))
         return
 
-    row = row_for(message, email)
-    try:
-        result = to_sheets(row) if SHEET_WEBHOOK else to_csv(row)
-    except (urllib.error.URLError, urllib.error.HTTPError, RuntimeError, OSError) as exc:
-        print("write failed:", exc, file=sys.stderr)
+    written, failed = [], []
+    for email in emails:
+        try:
+            result = to_sheets(row_for(message, email)) if SHEET_WEBHOOK else to_csv(row_for(message, email))
+        except (urllib.error.URLError, urllib.error.HTTPError, RuntimeError, OSError) as exc:
+            print("write failed:", email, exc, file=sys.stderr)
+            failed.append(email)
+            continue
+        written.append(email + " (уже была)" if result.get("duplicate") else email)
+
+    if not written:
         send(chat_id, "Не смог записать адрес, попробуйте ещё раз через минуту.", message.get("message_id"))
         return
 
-    tail = "в таблицу" if result.get("target") != "csv" else "в локальный файл"
-    send(chat_id, "Записал: {email}\nКуда: {tail}.".format(email=email, tail=tail), message.get("message_id"))
+    lines = ["Записал: " + ", ".join(written)]
+    if failed:
+        lines.append("Не удалось: " + ", ".join(failed) + ". Попробуйте ещё раз.")
+    send(chat_id, "\n".join(lines), message.get("message_id"))
 
 
 def selftest():
@@ -137,25 +159,27 @@ def selftest():
     message = {
         "chat": {"id": 0},
         "from": {"id": 1, "username": "selftest", "first_name": "Тест", "last_name": "Проверка"},
-        "text": "selftest@example.com",
+        "text": "привет, мой адрес Selftest@Example.com и второй адрес two@example.org",
         "message_id": 1,
     }
-    row = row_for(message, "selftest@example.com")
-    print("Строка, которая уйдёт в таблицу:")
-    print(json.dumps(row, ensure_ascii=False, indent=2))
-    try:
-        result = to_sheets(row) if SHEET_WEBHOOK else to_csv(row)
-    except Exception as exc:
-        print("Ошибка записи:", exc, file=sys.stderr)
-        return 1
-    print("Результат:", json.dumps(result, ensure_ascii=False))
+    emails = find_emails(message["text"])
+    print("Найдены адреса:", emails)
+    for email in emails:
+        row = row_for(message, email)
+        print(json.dumps(row, ensure_ascii=False))
+        try:
+            result = to_sheets(row) if SHEET_WEBHOOK else to_csv(row)
+        except Exception as exc:
+            print("Ошибка записи:", exc, file=sys.stderr)
+            return 1
+        print("  ->", json.dumps(result, ensure_ascii=False))
     print("Цель:", "Google Таблица" if SHEET_WEBHOOK else "локальный emails.csv")
     return 0
 
 
 def main():
     if not BOT_TOKEN:
-        sys.exit("Задайте BOT_TOKEN: export BOT_TOKEN=\"токен из @BotFather\"")
+        sys.exit('Задайте BOT_TOKEN: export BOT_TOKEN="токен из @BotFather"')
 
     me = api("getMe")
     username = me["result"].get("username", "")
