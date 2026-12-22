@@ -56,6 +56,8 @@
   .kpi .l{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.35}
   .kpi.bad .v{color:var(--warn)}
 
+  .vline{margin-top:22px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:15px 18px;font-size:14.8px;color:#33383f;line-height:1.5}
+  .vline b{color:var(--ink)}
   section.block{padding:44px 0;border-bottom:1px solid var(--line)}
   .block-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
   .block-head h2{font-size:clamp(20px,2.6vw,27px)}
@@ -76,7 +78,7 @@
   .col:hover{background:rgba(31,79,216,.04)}
   .col:focus-visible{outline:3px solid #9fb4f0;outline-offset:3px}
   .col .val{font-family:"Iowan Old Style",Georgia,serif;font-size:clamp(20px,2.5vw,28px);line-height:1.1;text-align:center;margin-bottom:7px}
-  .col .bar{background:#d5d0c6;border-radius:5px 5px 0 0;transition:background .25s,height .35s cubic-bezier(.2,.7,.3,1);min-height:6px}
+  .col .bar{background:#d5d0c6;border-radius:5px 5px 0 0;transition:background .25s;min-height:6px;width:76%;margin:0 auto}
   .col.on .bar{background:var(--accent)}
   .col .lab{font-size:12.5px;color:var(--muted);text-align:center;padding:9px 0;height:42px;box-sizing:border-box}
   .col.on .lab{color:var(--ink);font-weight:600}
@@ -193,6 +195,12 @@
       <div class="kpi bad">
         <div class="v">6<small>%</small></div>
         <div class="l">Получают ответ за 15 минут</div>
+      </div>
+    </div>
+
+    <div class="vline">
+      <div>
+        <b>Вывод сразу:</b> переходить на свою команду, но 9 человек в штате вместо 12, смена 17:00–01:00 под вечерний пик и SLA 15 минут на первое касание. Узкое место — не численность людей, а график и скорость ответа.
       </div>
     </div>
   </header>
@@ -475,6 +483,18 @@
     b.addEventListener('click', function () { setFunnel(b.getAttribute('data-funnel')); });
   });
   range.addEventListener('input', recalc);
+
+  document.querySelectorAll('[role="tablist"]').forEach(function (list) {
+    var tabs = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
+    list.addEventListener('keydown', function (e) {
+      var idx = tabs.indexOf(document.activeElement);
+      if (idx < 0 || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+      e.preventDefault();
+      var next = tabs[(idx + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      next.focus();
+      next.click();
+    });
+  });
 
   function openModal() {
     modal.classList.add('open');
