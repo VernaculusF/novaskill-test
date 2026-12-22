@@ -132,6 +132,27 @@ def handle(message):
     send(chat_id, "Записал: {email}\nКуда: {tail}.".format(email=email, tail=tail), message.get("message_id"))
 
 
+def selftest():
+    """Проверка записи без Telegram: python3 bot.py --selftest"""
+    message = {
+        "chat": {"id": 0},
+        "from": {"id": 1, "username": "selftest", "first_name": "Тест", "last_name": "Проверка"},
+        "text": "selftest@example.com",
+        "message_id": 1,
+    }
+    row = row_for(message, "selftest@example.com")
+    print("Строка, которая уйдёт в таблицу:")
+    print(json.dumps(row, ensure_ascii=False, indent=2))
+    try:
+        result = to_sheets(row) if SHEET_WEBHOOK else to_csv(row)
+    except Exception as exc:
+        print("Ошибка записи:", exc, file=sys.stderr)
+        return 1
+    print("Результат:", json.dumps(result, ensure_ascii=False))
+    print("Цель:", "Google Таблица" if SHEET_WEBHOOK else "локальный emails.csv")
+    return 0
+
+
 def main():
     if not BOT_TOKEN:
         sys.exit("Задайте BOT_TOKEN: export BOT_TOKEN=\"токен из @BotFather\"")
@@ -161,6 +182,8 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        sys.exit(selftest())
     try:
         main()
     except KeyboardInterrupt:

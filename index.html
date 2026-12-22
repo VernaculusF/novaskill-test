@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NovaSkill — свой отдел продаж или подрядчик</title>
+<meta name="description" content="Интерактивный отчёт: поток обращений, воронка, нагрузка на команду и расчёт штата. Вывод — переходить на свою команду с вечерними сменами и SLA 15 минут.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://vernaculusf.github.io/novaskill-test/">
+<meta property="og:title" content="NovaSkill: свой отдел продаж или подрядчик">
+<meta property="og:description" content="64 % обращений приходит с 18:30 до 22:30, а медиана первого касания — 8 ч 40 мин. Расчёт штата и рекомендация.">
+<meta property="og:image" content="https://vernaculusf.github.io/novaskill-test/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f4fd8'/%3E%3Crect x='8' y='16' width='4' height='8' fill='%23fff'/%3E%3Crect x='14' y='11' width='4' height='13' fill='%23fff'/%3E%3Crect x='20' y='7' width='4' height='17' fill='%23fff'/%3E%3C/svg%3E">
 <style>
   :root{
     --bg:#f6f4ef;
@@ -106,6 +116,11 @@
   .calc .v{font-family:"Iowan Old Style",Georgia,serif;font-size:26px;line-height:1.1}
   .calc .l{font-size:12.5px;color:var(--muted);margin-top:6px}
 
+  .gap{font-size:12px;color:#a8823c;margin:0 0 0 2px;display:flex;align-items:center;gap:6px}
+  .gap:before{content:"";width:1px;height:14px;background:#ded9d0}
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important;transition:none !important}
+  }
   .status{margin-top:16px;padding:16px 18px;border-radius:var(--radius);font-size:15px;display:flex;gap:12px;align-items:flex-start;transition:.2s}
   .status b{display:block;margin-bottom:2px}
   .status .dot{width:9px;height:9px;border-radius:50%;margin-top:7px;flex:none}
@@ -249,6 +264,7 @@
         </div>
         <div class="pct">64 %</div>
       </div>
+      <div class="gap" id="gap1">−46 п.п. между первым касанием и оплатой</div>
       <div class="step">
         <div>
           <div class="step-label">Оформили заказ и внесли деньги <span class="cnt">18 из 100</span></div>
@@ -256,6 +272,7 @@
         </div>
         <div class="pct">18 %</div>
       </div>
+      <div class="gap" id="gap2">−11 п.п. на доведении до полной оплаты</div>
       <div class="step">
         <div>
           <div class="step-label">Полностью оплатили за 14 дней <span class="cnt">7 из 100</span></div>
@@ -283,7 +300,7 @@
       <div class="hint" style="font-size:13px;color:var(--muted)">менеджеров в смене</div>
     </div>
 
-    <div class="calc">
+    <div class="calc" aria-live="polite">
       <div>
         <div class="v" id="hours">63 ч</div>
         <div class="l">Полезных часов в смене</div>
@@ -298,7 +315,7 @@
       </div>
     </div>
 
-    <div class="status s-reserve" id="status">
+    <div class="status s-reserve" id="status" role="status" aria-live="polite">
       <span class="dot"></span>
       <div>
         <b id="status-title">Резерв</b>
@@ -354,6 +371,7 @@
       <li><b>Девять человек в штате, двенадцать — только на пики.</b> Девять закрывают поток, двенадцать нужны на дни запуска (420 контактов в среднем, до 690). Пики дешевле закрывать подрядчиком, чем держать лишних людей в штате круглый год.</li>
       <li><b>SLA на первое касание — 15 минут в рабочие часы.</b> Сейчас этот порог проходит 6 %. Это единственная метрика, которую стоит вынести на еженедельную планёрку, потому что 65 % диалогов сейчас начинается позже, чем человек готов ждать.</li>
       <li><b>Автоматика остаётся, но не как первая линия.</b> Пусть бот собирает контакт и квалифицирует, а человек отвечает в течение 15 минут. Порог перехода — 34 % ответов за 3 рабочих часа, ниже него отдел не имеет смысла.</li>
+      <li><b>Через два месяца — проверить гипотезу, а не ощущения.</b> Метрики сравнения: доля ответов за 15 минут, конверсия из диалога в оплату и стоимость лида. Если SLA 15 минут не поднимет конверсию выше 18 % — дело не в скорости ответа, и тогда спор о своём отделе стоит вести заново.</li>
     </ol>
     <p style="margin:0;font-size:13.5px;color:var(--muted)">Если коротко: переход к своей команде оправдан, но выигрыш даёт не сам факт найма, а управляемый график и скорость первого касания. Нанимать больше 9 человек без перестройки смен — это платить за то же самое.</p>
   </div>
@@ -376,6 +394,8 @@
   var funnelSteps = Array.prototype.slice.call(document.querySelectorAll('#funnel .fill'));
   var pcts = Array.prototype.slice.call(document.querySelectorAll('#funnel .pct'));
   var cnts = Array.prototype.slice.call(document.querySelectorAll('#funnel .cnt'));
+  var gap1 = document.getElementById('gap1');
+  var gap2 = document.getElementById('gap2');
   var range = document.getElementById('range');
   var mgrs = document.getElementById('mgrs');
   var hoursOut = document.getElementById('hours');
@@ -411,6 +431,8 @@
     var data = funnels[key];
     funnelSteps.forEach(function (f, idx) { f.style.width = data[idx] + '%'; });
     cnts.forEach(function (c, idx) { c.textContent = data[idx] + ' из 100'; });
+    gap1.textContent = '−' + (data[0] - data[1]) + ' п.п. между первым касанием и оплатой';
+    gap2.textContent = '−' + (data[1] - data[2]) + ' п.п. на доведении до полной оплаты';
     pcts.forEach(function (p, idx) { p.textContent = data[idx] + ' %'; });
     document.querySelectorAll('[data-funnel]').forEach(function (b) {
       b.setAttribute('aria-selected', b.getAttribute('data-funnel') === key ? 'true' : 'false');
