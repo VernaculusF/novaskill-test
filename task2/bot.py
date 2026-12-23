@@ -25,6 +25,11 @@ from datetime import datetime, timezone
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 SHEET_WEBHOOK = os.environ.get("SHEET_WEBHOOK", "").strip()
+# если Telegram недоступен напрямую — укажите прокси: export TELEGRAM_PROXY="http://127.0.0.1:11080"
+PROXY = os.environ.get("TELEGRAM_PROXY", "").strip()
+if PROXY:
+    os.environ.setdefault("HTTPS_PROXY", PROXY)
+    os.environ.setdefault("HTTP_PROXY", PROXY)
 API = "https://api.telegram.org/bot{token}/{method}"
 
 # адрес ищем в любом месте сообщения: «мой адрес test@example.com» тоже подойдёт
