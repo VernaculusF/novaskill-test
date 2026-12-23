@@ -194,7 +194,7 @@ def main():
     offset = None
     while True:
         try:
-            payload = {"timeout": 30, "allowed_updates": ["message"]}
+            payload = {"timeout": 20, "allowed_updates": ["message"]}
             if offset is not None:
                 payload["offset"] = offset
             updates = api("getUpdates", payload, timeout=45).get("result", [])
